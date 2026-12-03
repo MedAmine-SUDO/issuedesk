@@ -1,0 +1,16 @@
+name: Feature request
+description: Describe a problem and a testable outcome.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or workflow
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Expected outcome and acceptance criteria
+    validations:
+      required: true

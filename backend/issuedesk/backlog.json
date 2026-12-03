@@ -1,0 +1,147 @@
+[
+  {
+    "title": "Validate daily use on two real projects",
+    "type": "maintenance",
+    "status": "planned",
+    "priority": "high",
+    "description": "Run the capture \u2192 triage \u2192 implement \u2192 verification \u2192 done workflow on two projects. Acceptance: create a bug with evidence, create a feature, use search and board, reopen an issue, export data, and record friction. Do not count scripted tests as owner validation.",
+    "labels": [
+      "release",
+      "validation"
+    ]
+  },
+  {
+    "title": "Add saved views and sorting",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "medium",
+    "description": "Save combinations of project, type, priority, labels and status. Acceptance: named views survive reload, can be edited/deleted, and do not expose another workspace.",
+    "labels": [
+      "workflow"
+    ]
+  },
+  {
+    "title": "Add issue relationships and duplicate handling",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "medium",
+    "description": "Support blocks, blocked by, related to, parent/sub-issue and duplicate of. Acceptance: prevent self-links and dependency cycles; retain original reports and evidence when marking duplicates.",
+    "labels": [
+      "workflow"
+    ]
+  },
+  {
+    "title": "Support issue templates and keyboard command palette",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "medium",
+    "description": "Project templates for bugs, feature requests and maintenance. Acceptance: template choice fills an editable draft; command palette supports creation, navigation and search with keyboard access.",
+    "labels": [
+      "workflow",
+      "accessibility"
+    ]
+  },
+  {
+    "title": "Finish milestone editing and release checklist",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "medium",
+    "description": "Edit milestone descriptions/dates, filter exact milestone issues, record a release version and checklist. Acceptance: completion counts verified done only; outstanding verification is visible before release.",
+    "labels": [
+      "releases"
+    ]
+  },
+  {
+    "title": "Harden recovery and automate backup checks",
+    "type": "maintenance",
+    "status": "planned",
+    "priority": "high",
+    "description": "Perform owner restore drill, add backup retention configuration and recovery documentation. Acceptance: a clean installation restored from a backup contains projects, history, uploaded files and a working owner login. Record evidence.",
+    "labels": [
+      "operations"
+    ]
+  },
+  {
+    "title": "Paginate issue queries and add server-side search",
+    "type": "improvement",
+    "status": "backlog",
+    "priority": "high",
+    "description": "Replace the initial 2,000-item client filtering ceiling. Acceptance: stable cursor pagination, full workspace search and overview totals remain correct above 2,000 issues. Benchmark representative data.",
+    "labels": [
+      "performance"
+    ]
+  },
+  {
+    "title": "Add collaborator invitations and project roles",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "high",
+    "description": "Invite-only collaboration with expiring, single-use invitations and owner/admin/member/viewer permissions. Acceptance: server-side authorization tests cover every operation, expired invitations fail, revoked members lose sessions, owner cannot accidentally remove last owner.",
+    "labels": [
+      "collaboration",
+      "security"
+    ]
+  },
+  {
+    "title": "Add independent workspaces and workspace switching",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "high",
+    "description": "Allow approved users to create independent workspaces. Acceptance: tenant isolation across issues, projects, files, activity, search and exports; workspace switch never reuses prior scope. PostgreSQL migration and managed identity decision precede public registration.",
+    "labels": [
+      "workspaces",
+      "security"
+    ]
+  },
+  {
+    "title": "Add project reporting widget",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "medium",
+    "description": "Embed report submission in an owned app. Acceptance: project-scoped revocable submission credentials, rate limits, explicit evidence consent, origin controls and private-project visibility. Never put owner session credentials in an embed.",
+    "labels": [
+      "capture"
+    ]
+  },
+  {
+    "title": "Add scoped MCP and repository links",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "medium",
+    "description": "Read issues and attach proposed fix/test evidence from a coding assistant. Acceptance: revocable project-scoped tokens, read/write scopes, audit attribution and explicit user control over repository writes. No automatic merge or closure.",
+    "labels": [
+      "integrations"
+    ]
+  },
+  {
+    "title": "Evaluate AI report drafting and duplicate suggestions",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "low",
+    "description": "Make report cleanup and source-linked duplicate suggestions opt-in. Acceptance: human approves changes, secrets and unnecessary personal data are excluded, provider/cost limits documented, suggestions remain distinguishable from verified facts. Compare usefulness against non-AI baseline.",
+    "labels": [
+      "ai"
+    ]
+  },
+  {
+    "title": "Add notification preferences and activity inbox",
+    "type": "feature",
+    "status": "backlog",
+    "priority": "medium",
+    "description": "Assignments, mentions and watched issues with in-app notifications first; email later. Acceptance: per-user mute/preferences, retries without duplicate notifications, no cross-workspace recipients.",
+    "labels": [
+      "collaboration"
+    ]
+  },
+  {
+    "title": "Prepare hosted private beta",
+    "type": "maintenance",
+    "status": "backlog",
+    "priority": "high",
+    "description": "Select hosting after local validation. Acceptance: HTTPS, secure cookies, identity/recovery review, quotas, backup/restore proof, upload validation, monitoring and smoke tests. No anonymous signup before these gates.",
+    "labels": [
+      "hosting",
+      "security"
+    ]
+  }
+]

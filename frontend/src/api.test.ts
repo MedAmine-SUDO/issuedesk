@@ -1,0 +1,11 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { filterIssues, issuePayload } from './api.ts';
+import type { Issue } from './api.ts';
+const issue = { id: '1', project_id: 'p1', key: 'APP-1', title: 'Login fails on mobile', description: 'Safari redirect', labels: ['regression'], type: 'bug', priority: 'high', status: 'backlog', version: 3 } as Issue;
+describe('workspace views', () => {
+    it('searches title, project key, labels and description together', () => { assert.equal(filterIssues([issue], 'APP-1 regression Safari', '', '', '', '').length, 1); assert.equal(filterIssues([issue], 'chrome', '', '', '', '').length, 0); });
+    it('applies filters cumulatively', () => { assert.equal(filterIssues([issue], 'login', 'p1', 'bug', 'high', 'backlog').length, 1); assert.equal(filterIssues([issue], '', 'p2', '', '', '').length, 0); assert.equal(filterIssues([issue], '', '', 'feature', '', '').length, 0); assert.equal(filterIssues([issue], '', '', '', 'low', '').length, 0); assert.equal(filterIssues([issue], '', '', '', '', 'done').length, 0); });
+    it('does not mutate the source and tolerates whitespace', () => { const source = [issue]; assert.deepEqual(filterIssues(source, '  LOGIN  ', '', '', '', ''), source); assert.equal(source[0], issue); });
+    it('sends editable fields and version without client ownership metadata', () => { const payload = issuePayload(issue); assert.equal(payload.version, 3); assert.equal(payload.project_id, 'p1'); assert.equal(Object.hasOwn(payload, 'id'), false); assert.equal(Object.hasOwn(payload, 'workspace_id'), false); assert.equal(Object.hasOwn(payload, 'key'), false); });
+});
