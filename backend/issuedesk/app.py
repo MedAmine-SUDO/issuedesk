@@ -1,5 +1,7 @@
 """Single-owner local release. Membership-scoped resources prepare for future workspaces."""
 
+import csv
+import io
 import json
 import os
 import secrets
@@ -10,10 +12,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException, Request, Response, UploadFile
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from . import stats
 from .db import connect, initialize
 from .models import (
     CommentInput,
@@ -51,6 +54,8 @@ def create_app(data_dir: Path | None = None):
     @asynccontextmanager
     async def lifespan(app):
         initialize(database)
+        with connect(database) as db:
+            stats.backfill(db)
         uploads.mkdir(parents=True, exist_ok=True)
         yield
 
@@ -148,6 +153,7 @@ def create_app(data_dir: Path | None = None):
         )
         db.execute("UPDATE projects SET next_number=next_number+1 WHERE id=?", (payload.project_id,))
         audit(db, issue_id, user_id, "created", "Created the issue")
+        stats.record(db, issue_id, None, payload.status, stamp)
         return require_issue(db, issue_id, workspace_id)
 
     def start_session(db, user_id, workspace_id, response):
@@ -398,6 +404,8 @@ def create_app(data_dir: Path | None = None):
                 for k in changed
             )
             audit(db, issue_id, actor["user_id"], "updated", detail)
+            if "status" in changed:
+                stats.record(db, issue_id, previous["status"], payload.status, values["updated_at"])
             return require_issue(db, issue_id, actor["workspace_id"])
 
     @app.post("/api/issues/{issue_id}/comments", status_code=201)
@@ -488,6 +496,36 @@ def create_app(data_dir: Path | None = None):
             json.dumps(content, indent=2),
             media_type="application/json",
             headers={"Content-Disposition": 'attachment; filename="issuedesk-export.json"'},
+        )
+
+    @app.get("/api/stats")
+    def get_stats(
+        project_id: str | None = None, days: int | None = Query(None, ge=1, le=3650), actor=Depends(session)
+    ):
+        with connect(database) as db:
+            if project_id:
+                require_project(db, project_id, actor["workspace_id"])
+            return stats.compute(db, actor["workspace_id"], project_id, days)
+
+    @app.get("/api/stats/issues.csv")
+    def stats_csv(
+        project_id: str | None = None, days: int | None = Query(None, ge=1, le=3650), actor=Depends(session)
+    ):
+        with connect(database) as db:
+            if project_id:
+                require_project(db, project_id, actor["workspace_id"])
+            rows = stats.compute(db, actor["workspace_id"], project_id, days)["issues"]
+        buffer = io.StringIO()
+        writer = csv.DictWriter(buffer, fieldnames=list(rows[0]) if rows else ["key"])
+        writer.writeheader()
+        for row in rows:
+            writer.writerow(
+                {k: ("'" + v if isinstance(v, str) and v[:1] in "=+-@" else v) for k, v in row.items()}
+            )
+        return Response(
+            buffer.getvalue(),
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="issuedesk-delivery-stats.csv"'},
         )
 
     frontend = Path(__file__).resolve().parents[2] / "frontend" / "dist"

@@ -13,3 +13,6 @@ CREATE INDEX IF NOT EXISTS idx_projects_workspace ON projects(workspace_id);
 CREATE INDEX IF NOT EXISTS idx_issues_project_status ON issues(project_id,status);
 CREATE INDEX IF NOT EXISTS idx_activity_issue ON activity(issue_id,created_at);
 INSERT OR IGNORE INTO schema_version VALUES(1);
+CREATE TABLE IF NOT EXISTS status_changes (id TEXT PRIMARY KEY, issue_id TEXT NOT NULL REFERENCES issues(id) ON DELETE CASCADE, from_status TEXT, to_status TEXT NOT NULL, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS idx_status_changes_issue ON status_changes(issue_id,created_at);
+INSERT OR IGNORE INTO schema_version VALUES(2);

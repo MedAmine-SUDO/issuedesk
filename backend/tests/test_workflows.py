@@ -358,3 +358,49 @@ def test_project_color_can_be_changed(owner, project):
     kept = owner.put(url, json={"name": "Renamed"})
     assert kept.json()["color"] == "#e2557a"
     assert owner.put(url, json={"name": "x", "color": "red"}).status_code == 422
+
+
+def test_stats_track_flow_quality_and_csv(owner, project, issue):
+    current = issue
+    for status in ("backlog", "in_progress", "verification"):
+        current = owner.put(f"/api/issues/{issue['id']}", json=payload(current, status=status)).json()
+    current = owner.put(
+        f"/api/issues/{issue['id']}", json=payload(current, status="done", verification="Re-ran steps; fixed")
+    ).json()
+    current = owner.put(f"/api/issues/{issue['id']}", json=payload(current, status="in_progress")).json()
+    current = owner.put(f"/api/issues/{issue['id']}", json=payload(current, status="done")).json()
+    assert current["status"] == "done"
+    owner.post("/api/issues", json={"project_id": project["id"], "title": "Open bug"})
+
+    data = owner.get("/api/stats").json()
+    assert data["totals"]["created"] == 2 and data["totals"]["done"] == 1 and data["totals"]["open"] == 1
+    assert data["cycle_time_hours"]["count"] == 1 and data["work_time_hours"]["count"] == 1
+    assert data["quality"] == {
+        "verified_pct": 100.0,
+        "with_evidence_files_pct": 0.0,
+        "reopen_rate_pct": 100.0,
+        "bugs_fixed": 1,
+        "regressions": 1,
+    }
+    assert data["by_project"] == [{"project": "Example app", "created": 2, "done": 1, "open": 1}]
+    assert sum(w["done"] for w in data["weekly"]) == 1
+
+    assert owner.get(f"/api/stats?project_id={project['id']}&days=30").status_code == 200
+    assert owner.get("/api/stats?project_id=nope").status_code == 404
+    csv_text = owner.get("/api/stats/issues.csv").text
+    assert csv_text.splitlines()[0].startswith("key,project,title") and "APP-1" in csv_text
+
+
+def test_stats_backfill_from_existing_activity(client, owner, issue):
+    current = owner.put(f"/api/issues/{issue['id']}", json=payload(issue, status="planned")).json()
+    db = sqlite3.connect(client.data_dir / "issuedesk.sqlite3")
+    db.execute("DELETE FROM status_changes")
+    db.commit()
+    db.close()
+    with TestClient(create_app(client.data_dir)):
+        rows = (
+            sqlite3.connect(client.data_dir / "issuedesk.sqlite3")
+            .execute("SELECT from_status,to_status FROM status_changes ORDER BY created_at")
+            .fetchall()
+        )
+    assert rows == [(None, "inbox"), ("inbox", "planned")] and current["status"] == "planned"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Archive, ChevronRight, CircleDashed, ClipboardList, Download, Flag, Folder, FolderPlus, Inbox, Layers, LayoutGrid, LogOut, Plus, Search, Settings2, ShieldCheck, Target } from 'lucide-react';
+import { Archive, ChevronRight, CircleDashed, ClipboardList, Download, Flag, Folder, FolderPlus, Inbox, Layers, LayoutGrid, LogOut, Plus, Search, Settings2, ShieldCheck, Target, BarChart3 } from 'lucide-react';
 import { api, filterIssues, kinds, label, priorities, setCsrf, statuses } from './api';
 import type { Issue, Milestone, Project, User } from './api';
 import { date, ErrorBox, statusIcon, typeIcon } from './components/ui';
@@ -8,6 +8,7 @@ import { ProjectForm } from './components/ProjectForm';
 import { IssueForm } from './components/IssueForm';
 import { IssueDetail } from './components/IssueDetail';
 import { MilestoneForm } from './components/MilestoneForm';
+import { StatsView } from './components/StatsView';
 export default function App() {
     const [user, setUser] = useState<User | null>(null), [loading, setLoading] = useState(true), [projects, setProjects] = useState<Project[]>([]), [issues, setIssues] = useState<Issue[]>([]), [milestones, setMilestones] = useState<Milestone[]>([]), [view, setView] = useState('overview'), [project, setProject] = useState(''), [query, setQuery] = useState(''), [type, setType] = useState(''), [priority, setPriority] = useState(''), [status, setStatus] = useState(''), [error, setError] = useState(''), [modal, setModal] = useState(''), [editingProject, setEditingProject] = useState<Project | undefined>(), [issueId, setIssueId] = useState(location.hash.startsWith('#issue/') ? location.hash.slice(7) : ''), [refreshing, setRefreshing] = useState(false);
     async function refresh() { const [p, i] = await Promise.all([api<Project[]>('/projects'), api<Issue[]>('/issues')]); setProjects(p); setIssues(i); const m = await Promise.all(p.map(p => api<Milestone[]>(`/projects/${p.id}/milestones`))); setMilestones(m.flat()); }
@@ -73,10 +74,10 @@ export default function App() {
     const selectedProject = projects.find(p => p.id === project);
     const scoped = filterIssues(issues, query, project, type, priority, ['inbox', 'backlog', 'planned'].includes(view) ? view : status);
     const open = issues.filter(i => !['done', 'cancelled'].includes(i.status));
-    const viewNames: Record<string, string> = { overview: 'Your work, in focus', issues: 'All issues', inbox: 'Inbox', backlog: 'Backlog', planned: 'Planned work', board: 'Project board', projects: 'Projects', milestones: 'Milestones' };
+    const viewNames: Record<string, string> = { overview: 'Your work, in focus', issues: 'All issues', inbox: 'Inbox', backlog: 'Backlog', planned: 'Planned work', board: 'Project board', projects: 'Projects', milestones: 'Milestones', stats: 'Delivery stats' };
     const title = selectedProject?.name || viewNames[view];
-    const descriptions: Record<string, string> = { overview: 'A little clarity before the next commit.', issues: 'Every bug, idea, and improvement in one place.', inbox: 'Capture first. Decide what matters next.', backlog: 'Accepted work, ready for a place in the plan.', planned: 'The work you’ve chosen to tackle next.', board: 'Follow the work all the way to a verified fix.', projects: 'A home for everything you’re building.', milestones: 'Give the next release a clear finish line.' };
-    const nav = [['overview', 'Overview', LayoutGrid], ['inbox', 'Inbox', Inbox], ['issues', 'All issues', Layers], ['backlog', 'Backlog', ClipboardList], ['planned', 'Planned work', Flag], ['board', 'Board', LayoutGrid], ['milestones', 'Milestones', Target]] as const;
+    const descriptions: Record<string, string> = { overview: 'A little clarity before the next commit.', issues: 'Every bug, idea, and improvement in one place.', inbox: 'Capture first. Decide what matters next.', backlog: 'Accepted work, ready for a place in the plan.', planned: 'The work you’ve chosen to tackle next.', board: 'Follow the work all the way to a verified fix.', projects: 'A home for everything you’re building.', milestones: 'Give the next release a clear finish line.', stats: 'Evidence of how work gets done — measured, not estimated.' };
+    const nav = [['overview', 'Overview', LayoutGrid], ['inbox', 'Inbox', Inbox], ['issues', 'All issues', Layers], ['backlog', 'Backlog', ClipboardList], ['planned', 'Planned work', Flag], ['board', 'Board', LayoutGrid], ['milestones', 'Milestones', Target], ['stats', 'Stats', BarChart3]] as const;
     const filteredMilestones = milestones.filter(m => !project || m.project_id === project);
     function issueRow(i: Issue) { return <button className="issue-row" key={i.id} onClick={() => openIssue(i.id)}>
     <span className={`type-icon ${i.type}`}>
@@ -253,7 +254,7 @@ export default function App() {
               {selectedProject?.description || descriptions[view]}
             </p>
           </div>
-          <button className="button primary" onClick={() => {
+          {view !== 'stats' && <button className="button primary" onClick={() => {
             if (view === 'projects') {
                 setEditingProject(undefined);
                 setModal('project');
@@ -266,7 +267,7 @@ export default function App() {
         }}>
             <Plus size={17}/>
             {view === 'projects' ? 'New project' : view === 'milestones' ? 'New milestone' : 'New issue'}
-          </button>
+          </button>}
         </div>
 
 
@@ -359,6 +360,7 @@ export default function App() {
             <p>Give your next idea a home.</p>
           </button>
         </div></> :
+            view === 'stats' ? <StatsView projects={activeProjects}/> :
             view === 'projects' ? <div className="project-grid">
           {projects.map(p => <article className={'project-card ' + (p.archived ? 'archived' : '')} key={p.id}>
             <span className="project-symbol" style={{ color: p.color, background: p.color + '15' }}>
