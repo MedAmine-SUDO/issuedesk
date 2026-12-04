@@ -34,11 +34,6 @@ export function IssueDetail({ id, onClose, onChanged, from = '' }: {
     const needs = issue ? attention(issue, from, issue.attachments.length) : [];
     const flagged = new Set(needs.map(n => n.field));
     const fid = (f: string) => `need-${f}`;
-    function jump(field: string) {
-        const el = document.getElementById(fid(field));
-        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        (el?.querySelector('input,select,textarea,button') as HTMLElement | null)?.focus({ preventScroll: true });
-    }
     function update(key: keyof Issue, value: unknown) { setIssue(prev => prev ? { ...prev, [key]: value } : prev); }
     async function save(e: FormEvent) {
         e.preventDefault();
@@ -101,9 +96,6 @@ export function IssueDetail({ id, onClose, onChanged, from = '' }: {
     return <Dialog title={issue ? `${issue.key} · ${issue.project_name}` : 'Loading issue…'} onClose={close} wide>
     <div className="form-content">
       <ErrorBox error={error}/>
-      {issue && <div className={'attention ' + (needs.length ? '' : 'clear')} role="status">
-        {needs.length ? <><strong>Needs attention</strong>{needs.map((n, i) => <button type="button" key={i} onClick={() => jump(n.field)}>{n.label}</button>)}</> : <strong>✓ Nothing to check here</strong>}
-      </div>}
       {issue && <><form onSubmit={save}>
         <Field title="Title">
           <input className="detail-title" value={issue.title} required maxLength={200} onChange={e => update('title', e.target.value)}/>
