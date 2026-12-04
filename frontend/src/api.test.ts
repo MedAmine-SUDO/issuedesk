@@ -35,3 +35,9 @@ it('verification lists failed and unticked checks, then says ready', () => {
     assert.deepEqual(attention(v, '', 0).map(n => n.label), ['1 failed check to fix', '1 check not ticked', 'Write the verification evidence', 'Attach evidence (screenshot, log, PDF)']);
     assert.deepEqual(attention({ ...v, steps: '[x] a', verification: 'ok' }, '', 1).map(n => n.field), ['status']);
 });
+it('multi-value filters match any value inside a filter and all filters together', () => {
+    const other = { ...issue, id: '2', project_id: 'p2', type: 'feature', priority: 'low' } as Issue;
+    assert.equal(filterIssues([issue, other], '', 'p1,p2', '', '', '').length, 2);
+    assert.equal(filterIssues([issue, other], '', 'p1,p2', 'bug,improvement', '', '').length, 1);
+    assert.equal(filterIssues([issue, other], '', '', 'bug,feature', 'low', '').length, 1);
+});

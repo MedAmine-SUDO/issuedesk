@@ -9,8 +9,9 @@ import { IssueForm } from './components/IssueForm';
 import { IssueDetail } from './components/IssueDetail';
 import { MilestoneForm } from './components/MilestoneForm';
 import { StatsView } from './components/StatsView';
+import { MultiSelect } from './components/MultiSelect';
 export default function App() {
-    const [user, setUser] = useState<User | null>(null), [loading, setLoading] = useState(true), [projects, setProjects] = useState<Project[]>([]), [issues, setIssues] = useState<Issue[]>([]), [milestones, setMilestones] = useState<Milestone[]>([]), [view, setView] = useState('overview'), [project, setProject] = useState(''), [query, setQuery] = useState(''), [type, setType] = useState(''), [priority, setPriority] = useState(''), [status, setStatus] = useState(''), [error, setError] = useState(''), [modal, setModal] = useState(''), [editingProject, setEditingProject] = useState<Project | undefined>(), [issueId, setIssueId] = useState(location.hash.startsWith('#issue/') ? location.hash.slice(7) : ''), [refreshing, setRefreshing] = useState(false);
+    const [user, setUser] = useState<User | null>(null), [loading, setLoading] = useState(true), [projects, setProjects] = useState<Project[]>([]), [issues, setIssues] = useState<Issue[]>([]), [milestones, setMilestones] = useState<Milestone[]>([]), [view, setView] = useState('overview'), [project, setProject] = useState(''), [projectPick, setProjectPick] = useState(''), [query, setQuery] = useState(''), [type, setType] = useState(''), [priority, setPriority] = useState(''), [status, setStatus] = useState(''), [error, setError] = useState(''), [modal, setModal] = useState(''), [editingProject, setEditingProject] = useState<Project | undefined>(), [issueId, setIssueId] = useState(location.hash.startsWith('#issue/') ? location.hash.slice(7) : ''), [refreshing, setRefreshing] = useState(false);
     async function refresh() { const [p, i] = await Promise.all([api<Project[]>('/projects'), api<Issue[]>('/issues')]); setProjects(p); setIssues(i); const m = await Promise.all(p.map(p => api<Milestone[]>(`/projects/${p.id}/milestones`))); setMilestones(m.flat()); }
     async function authenticate() {
         try {
@@ -42,7 +43,7 @@ export default function App() {
         return () => window.removeEventListener('keydown', keyboard);
     }, [projects]);
     const openIssue = (id: string) => { location.hash = `issue/${id}`; };
-    function navigate(next: string, id = '') { setView(next); setProject(id); setStatus(''); setQuery(''); setType(''); setPriority(''); }
+    function navigate(next: string, id = '') { setView(next); setProject(id); setProjectPick(''); setStatus(''); setQuery(''); setType(''); setPriority(''); }
     async function reload() {
         setRefreshing(true);
         setError('');
@@ -72,7 +73,7 @@ export default function App() {
         return <Auth onAuth={authenticate}/>;
     const activeProjects = projects.filter(p => !p.archived);
     const selectedProject = projects.find(p => p.id === project);
-    const scoped = filterIssues(issues, query, project, type, priority, ['inbox', 'backlog', 'planned'].includes(view) ? view : status);
+    const scoped = filterIssues(issues, query, project || projectPick, type, priority, ['inbox', 'backlog', 'planned'].includes(view) ? view : status);
     const open = issues.filter(i => !['done', 'cancelled'].includes(i.status));
     const viewNames: Record<string, string> = { overview: 'Your work, in focus', issues: 'All issues', inbox: 'Inbox', backlog: 'Backlog', planned: 'Planned work', board: 'Project board', projects: 'Projects', milestones: 'Milestones', stats: 'Delivery stats' };
     const title = selectedProject?.name || viewNames[view];
@@ -438,31 +439,11 @@ export default function App() {
             <input id="search" aria-label="Search issues" value={query} onChange={e => setQuery(e.target.value)} placeholder="Search issues, labels, or ID…"/>
             <kbd>/</kbd>
           </div>
-          {!selectedProject && <select aria-label="Filter by project" value={project} onChange={e => setProject(e.target.value)}>
-            <option value="">All projects</option>
-            {activeProjects.map(p => <option key={p.id} value={p.id}>
-              {p.name}
-            </option>)}
-          </select>}
-          <select aria-label="Filter by type" value={type} onChange={e => setType(e.target.value)}>
-            <option value="">All types</option>
-            {kinds.map(k => <option key={k} value={k}>
-              {label(k)}
-            </option>)}
-          </select>
-          <select aria-label="Filter by priority" value={priority} onChange={e => setPriority(e.target.value)}>
-            <option value="">All priorities</option>
-            {priorities.map(p => <option key={p} value={p}>
-              {label(p)}
-            </option>)}
-          </select>
-          {!['inbox', 'backlog', 'planned'].includes(view) && <select aria-label="Filter by status" value={status} onChange={e => setStatus(e.target.value)}>
-            <option value="">All statuses</option>
-            {statuses.map(s => <option key={s} value={s}>
-              {label(s)}
-            </option>)}
-          </select>}
-          {(query || type || priority || status) && <button className="text-button" onClick={() => { setQuery(''); setType(''); setPriority(''); setStatus(''); }}>Clear filters</button>}
+          {!selectedProject && <MultiSelect name="Projects" all="All projects" value={projectPick} options={activeProjects.map(p => [p.id, p.name])} onChange={setProjectPick}/>}
+          <MultiSelect name="Types" all="All types" value={type} options={kinds.map(k => [k, label(k)])} onChange={setType}/>
+          <MultiSelect name="Priorities" all="All priorities" value={priority} options={priorities.map(p => [p, label(p)])} onChange={setPriority}/>
+          {!['inbox', 'backlog', 'planned'].includes(view) && <MultiSelect name="Statuses" all="All statuses" value={status} options={statuses.map(s => [s, label(s)])} onChange={setStatus}/>}
+          {(query || type || priority || status || projectPick) && <button className="text-button" onClick={() => { setQuery(''); setType(''); setPriority(''); setStatus(''); setProjectPick(''); }}>Clear filters</button>}
         </div><div className="list-toolbar">
           <span>
             {scoped.length}{' '}{scoped.length === 1 ? 'issue' : 'issues'}
