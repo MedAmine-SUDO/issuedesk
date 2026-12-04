@@ -9,11 +9,13 @@ export function ErrorBox({ error }: {
 }) { return error ? <div className="error" role="alert">
     {error}
   </div> : null; }
-export function Field({ title, children, wide = false }: {
+export function Field({ title, children, wide = false, need, id }: {
     title: string;
     children: ReactNode;
     wide?: boolean;
-}) { return <label className={'field ' + (wide ? 'wide' : '')}>
+    need?: boolean;
+    id?: string;
+}) { return <label id={id} className={'field ' + (wide ? 'wide ' : '') + (need ? 'needs-check' : '')}>
     <span>
       {title}
     </span>

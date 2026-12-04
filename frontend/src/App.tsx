@@ -535,6 +535,6 @@ export default function App() {
     {modal === 'issue' && <IssueForm projects={projects} projectId={project} onClose={() => setModal('')} onSaved={async (id) => { await refresh(); openIssue(id); }}/>}
     {modal === 'milestone' && <MilestoneForm projects={projects} projectId={project} onClose={() => setModal('')} onSaved={refresh}/>}
 
-    {issueId && !modal && <IssueDetail key={issueId} id={issueId} onClose={() => { location.hash = ''; }} onChanged={refresh}/>}
+    {issueId && !modal && <IssueDetail key={issueId} id={issueId} from={view} onClose={() => { location.hash = ''; }} onChanged={refresh}/>}
   </div>;
 }

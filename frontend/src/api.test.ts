@@ -18,3 +18,20 @@ it('checklist lines round-trip with marks and notes', () => {
     assert.equal(formatLine('!', 'Export CSV', ' file empty '), '[!] Export CSV — file empty');
     assert.equal(parseLine('SETUP'), null);
 });
+
+import { attention } from './components/attention.ts';
+const base = { type: 'feature', status: 'backlog', priority: 'medium', severity: 'none', description: 'x', steps: '', expected: '', actual: '', verification: '', milestone_id: null };
+it('highlights triage fields for inbox bugs', () => {
+    const f = attention({ ...base, type: 'bug', status: 'inbox', priority: 'none' }).map(n => n.field);
+    assert.deepEqual(f, ['type', 'priority', 'severity', 'steps', 'expected', 'actual', 'status']);
+});
+it('uses where the ticket was opened from', () => {
+    assert.deepEqual(attention(base).map(n => n.field), []);
+    assert.deepEqual(attention({ ...base, priority: 'none', description: '' }, 'inbox').map(n => n.field), ['priority', 'description']);
+    assert.deepEqual(attention(base, 'planned').map(n => n.field), ['milestone']);
+});
+it('verification lists failed and unticked checks, then says ready', () => {
+    const v = { ...base, status: 'verification', steps: '[x] a\n[!] b — broke\n[ ] c' };
+    assert.deepEqual(attention(v, '', 0).map(n => n.label), ['1 failed check to fix', '1 check not ticked', 'Write the verification evidence', 'Attach evidence (screenshot, log, PDF)']);
+    assert.deepEqual(attention({ ...v, steps: '[x] a', verification: 'ok' }, '', 1).map(n => n.field), ['status']);
+});

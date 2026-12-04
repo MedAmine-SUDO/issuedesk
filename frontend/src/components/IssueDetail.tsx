@@ -5,8 +5,10 @@ import { api, issuePayload, kinds, label, priorities, statuses } from '../api';
 import type { Detail, Issue, Milestone } from '../api';
 import { Dialog, ErrorBox, Field, date } from './ui';
 import { TestChecklist } from './TestChecklist';
-export function IssueDetail({ id, onClose, onChanged }: {
+import { attention } from './attention';
+export function IssueDetail({ id, onClose, onChanged, from = '' }: {
     id: string;
+    from?: string;
     onClose: () => void;
     onChanged: () => Promise<void>;
 }) {
@@ -29,6 +31,14 @@ export function IssueDetail({ id, onClose, onChanged }: {
         window.addEventListener('beforeunload', warn);
         return () => window.removeEventListener('beforeunload', warn);
     }, [dirty, comment]);
+    const needs = issue ? attention(issue, from, issue.attachments.length) : [];
+    const flagged = new Set(needs.map(n => n.field));
+    const fid = (f: string) => `need-${f}`;
+    function jump(field: string) {
+        const el = document.getElementById(fid(field));
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        (el?.querySelector('input,select,textarea,button') as HTMLElement | null)?.focus({ preventScroll: true });
+    }
     function update(key: keyof Issue, value: unknown) { setIssue(prev => prev ? { ...prev, [key]: value } : prev); }
     async function save(e: FormEvent) {
         e.preventDefault();
@@ -91,26 +101,29 @@ export function IssueDetail({ id, onClose, onChanged }: {
     return <Dialog title={issue ? `${issue.key} · ${issue.project_name}` : 'Loading issue…'} onClose={close} wide>
     <div className="form-content">
       <ErrorBox error={error}/>
+      {issue && <div className={'attention ' + (needs.length ? '' : 'clear')} role="status">
+        {needs.length ? <><strong>Needs attention</strong>{needs.map((n, i) => <button type="button" key={i} onClick={() => jump(n.field)}>{n.label}</button>)}</> : <strong>✓ Nothing to check here</strong>}
+      </div>}
       {issue && <><form onSubmit={save}>
         <Field title="Title">
           <input className="detail-title" value={issue.title} required maxLength={200} onChange={e => update('title', e.target.value)}/>
         </Field>
         <div className="form-grid three">
-          <Field title="Status">
+          <Field title="Status" id={fid('status')} need={flagged.has('status')}>
             <select value={issue.status} onChange={e => update('status', e.target.value)}>
               {statuses.map(s => <option key={s} value={s}>
                 {label(s)}
               </option>)}
             </select>
           </Field>
-          <Field title="Priority">
+          <Field title="Priority" id={fid('priority')} need={flagged.has('priority')}>
             <select value={issue.priority} onChange={e => update('priority', e.target.value)}>
               {priorities.map(s => <option key={s} value={s}>
                 {label(s)}
               </option>)}
             </select>
           </Field>
-          <Field title="Type">
+          <Field title="Type" id={fid('type')} need={flagged.has('type')}>
             <select value={issue.type} onChange={e => update('type', e.target.value)}>
               {kinds.map(s => <option key={s} value={s}>
                 {label(s)}
@@ -118,19 +131,19 @@ export function IssueDetail({ id, onClose, onChanged }: {
             </select>
           </Field>
         </div>
-        <Field title="Description">
+        <Field title="Description" id={fid('description')} need={flagged.has('description')}>
           <textarea rows={3} value={issue.description} maxLength={30000} onChange={e => update('description', e.target.value)}/>
         </Field>
-        {issue.type === 'bug' && <details className="reproduction" open={!!issue.steps}>
+        {issue.type === 'bug' && <details className="reproduction" open={!!issue.steps || ['steps', 'expected', 'actual'].some(f => flagged.has(f))}>
           <summary>Reproduction details</summary>
-          <Field title="Steps to reproduce">
+          <Field title="Steps to reproduce" id={fid('steps')} need={flagged.has('steps')}>
             <textarea rows={3} value={issue.steps} maxLength={20000} onChange={e => update('steps', e.target.value)}/>
           </Field>
           <div className="form-grid">
-            <Field title="Expected result">
+            <Field title="Expected result" id={fid('expected')} need={flagged.has('expected')}>
               <textarea value={issue.expected} maxLength={10000} onChange={e => update('expected', e.target.value)}/>
             </Field>
-            <Field title="Actual result">
+            <Field title="Actual result" id={fid('actual')} need={flagged.has('actual')}>
               <textarea value={issue.actual} maxLength={10000} onChange={e => update('actual', e.target.value)}/>
             </Field>
           </div>
@@ -138,19 +151,19 @@ export function IssueDetail({ id, onClose, onChanged }: {
             <input value={issue.environment} maxLength={2000} onChange={e => update('environment', e.target.value)}/>
           </Field>
         </details>}
-        {(issue.type !== 'bug' || /^\[( |x|!)\] /m.test(issue.steps)) && <TestChecklist value={issue.steps} onChange={v => update('steps', v)}/>}
+        {(issue.type !== 'bug' || /^\[( |x|!)\] /m.test(issue.steps)) && <div id={fid('checklist')} className={flagged.has('checklist') ? 'needs-check' : ''}><TestChecklist value={issue.steps} onChange={v => update('steps', v)}/></div>}
         <div className="form-grid">
           <Field title="Labels (comma separated)">
             <input key={`${issue.id}-${issue.version}`} defaultValue={issue.labels.join(', ')} onChange={e => update('labels', e.target.value.split(',').map(x => x.trim()).filter(Boolean))}/>
           </Field>
-          <Field title="Severity">
+          <Field title="Severity" id={fid('severity')} need={flagged.has('severity')}>
             <select value={issue.severity} onChange={e => update('severity', e.target.value)}>
               {['none', 'critical', 'major', 'minor', 'cosmetic'].map(s => <option key={s} value={s}>
                 {label(s)}
               </option>)}
             </select>
           </Field>
-          <Field title="Milestone">
+          <Field title="Milestone" id={fid('milestone')} need={flagged.has('milestone')}>
             <select value={issue.milestone_id || ''} onChange={e => update('milestone_id', e.target.value || null)}>
               <option value="">No milestone</option>
               {milestones.map(m => <option key={m.id} value={m.id}>
@@ -158,7 +171,7 @@ export function IssueDetail({ id, onClose, onChanged }: {
               </option>)}
             </select>
           </Field>
-          <Field title="Verification evidence">
+          <Field title="Verification evidence" id={fid('verification')} need={flagged.has('verification')}>
             <textarea value={issue.verification} maxLength={10000} rows={2} required={issue.status === 'done'} onChange={e => update('verification', e.target.value)} placeholder="What did you test? Required to mark done."/>
           </Field>
         </div>
@@ -169,7 +182,7 @@ export function IssueDetail({ id, onClose, onChanged }: {
             {busy ? 'Saving…' : 'Save changes'}
           </button>
         </div>
-      </form><section className="attachment-section">
+      </form><section id={fid('evidence')} className={'attachment-section ' + (flagged.has('evidence') ? 'needs-check' : '')}>
         <h3>
           <Paperclip size={17}/>
            Evidence
