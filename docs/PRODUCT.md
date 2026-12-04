@@ -12,7 +12,7 @@ Capture → triage → backlog → plan → implement → verify → done. Cance
 
 Issue types are bug, feature, improvement and maintenance. Severity describes impact (critical, major, minor, cosmetic, none); priority describes ordering (urgent, high, medium, low, none). They are independent. Labels provide lightweight categorization.
 
-Statuses are inbox, backlog, planned, in_progress, verification, done and cancelled. Users may move directly between statuses. “Done” always requires non-empty verification evidence. No unimplemented enforcement of dependency or release readiness should be implied.
+Statuses are inbox, backlog, planned, in_progress, verification, done and cancelled. Moves follow a fixed flow (backend/issuedesk/workflow.py, shown in the app as "How tickets move"): inbox → backlog/planned/cancelled; backlog ↔ planned → in_progress → verification → done; done reopens to in_progress; cancelled restores to backlog. Done requires a test checklist where every check works; a failed check sends a verification ticket back to in_progress. The old verification-evidence field was removed from the UI (existing text is kept in the database). No unimplemented enforcement of dependency or release readiness should be implied.
 
 ## v0.1 user stories and acceptance
 

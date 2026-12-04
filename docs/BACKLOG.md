@@ -8,7 +8,7 @@ First-run setup creates an IssueDesk project with the 14 tasks in `backend/issue
 
 ## Triage
 
-Inbox means unreviewed. Backlog means accepted for possible future work. Planned means selected next. In progress means active implementation. Verification means implementation awaits recorded testing. Done requires verification evidence; Cancelled preserves declined/superseded work. Prioritize urgent failures, data integrity and recovery ahead of feature expansion.
+Inbox means unreviewed. Backlog means accepted for possible future work. Planned means selected next. In progress means active implementation. Verification means implementation awaits recorded testing. Done means the test checklist passed; Cancelled preserves declined/superseded work. Prioritize urgent failures, data integrity and recovery ahead of feature expansion.
 
 Each accepted item needs a problem, expected outcome and acceptance criteria. Keep unsupported commercial assumptions separate from owner needs. Group release work using milestones; do not invent due dates.
 

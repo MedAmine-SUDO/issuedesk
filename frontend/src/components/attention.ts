@@ -39,10 +39,12 @@ export function attention(issue: Item, from = '', attachments = 0): Need[] {
         const failed = checks.filter(c => c.mark === '!').length, open = checks.filter(c => c.mark === ' ').length;
         if (failed) add('checklist', `${failed} failed check${failed > 1 ? 's' : ''} to fix`);
         if (open) add('checklist', `${open} check${open > 1 ? 's' : ''} not ticked`);
-        if (!issue.verification.trim()) add('verification', 'Write the verification evidence');
         if (!attachments) add('evidence', 'Attach evidence (screenshot, log, PDF)');
-        if (!needs.length) add('status', 'All checked: set status to Done');
+        // Always keep the verification essentials in view.
+        const pending = needs.length;
+        const keep = (f: string, l: string) => { if (!needs.some(n => n.field === f)) add(f, l); };
+        keep('checklist', 'Review the test checklist'); keep('evidence', 'Review the evidence');
+        add('status', pending ? 'Set the status once everything passes' : 'All checked: set status to Done');
     }
-    if (issue.status === 'done' && !issue.verification.trim()) add('verification', 'Write the verification evidence');
     return needs;
 }

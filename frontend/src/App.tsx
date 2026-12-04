@@ -10,6 +10,7 @@ import { IssueDetail } from './components/IssueDetail';
 import { MilestoneForm } from './components/MilestoneForm';
 import { StatsView } from './components/StatsView';
 import { MultiSelect } from './components/MultiSelect';
+import { FlowGuide } from './components/FlowGuide';
 export default function App() {
     const [user, setUser] = useState<User | null>(null), [loading, setLoading] = useState(true), [projects, setProjects] = useState<Project[]>([]), [issues, setIssues] = useState<Issue[]>([]), [milestones, setMilestones] = useState<Milestone[]>([]), [view, setView] = useState('overview'), [project, setProject] = useState(''), [projectPick, setProjectPick] = useState(''), [query, setQuery] = useState(''), [type, setType] = useState(''), [priority, setPriority] = useState(''), [status, setStatus] = useState(''), [error, setError] = useState(''), [modal, setModal] = useState(''), [editingProject, setEditingProject] = useState<Project | undefined>(), [issueId, setIssueId] = useState(location.hash.startsWith('#issue/') ? location.hash.slice(7) : ''), [refreshing, setRefreshing] = useState(false);
     async function refresh() { const [p, i] = await Promise.all([api<Project[]>('/projects'), api<Issue[]>('/issues')]); setProjects(p); setIssues(i); const m = await Promise.all(p.map(p => api<Milestone[]>(`/projects/${p.id}/milestones`))); setMilestones(m.flat()); }
@@ -321,13 +322,13 @@ export default function App() {
           </div>
           <div>
             <h3>A fix deserves a final check.</h3>
-            <p>Move finished work to verification, record what you tested, then mark it done.</p>
+            <p>Move finished work to verification, tick the test checklist, then mark it done.</p>
           </div>
           <button className="button" onClick={() => { navigate('issues'); setStatus('verification'); }}>
             Review fixes
             <ShieldCheck size={15}/>
           </button>
-        </section><div className="section-heading">
+        </section><FlowGuide/><div className="section-heading">
           <h2>Recently updated issues</h2>
           <button className="text-button" onClick={() => navigate('issues')}>View all issues</button>
         </div><div className="issue-list">

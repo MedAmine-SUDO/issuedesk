@@ -34,6 +34,17 @@ def payload(issue, **changes):
     return {**{key: issue[key] for key in FIELDS}, **changes}
 
 
+def walk(owner, issue, *statuses, **changes):
+    """Move an issue through statuses in order, applying changes on the first step."""
+    for status in statuses:
+        issue = owner.put("/api/issues/" + issue["id"], json=payload(issue, status=status, **changes)).json()
+        changes = {}
+    return issue
+
+
+PASSED = "[x] Page loads"
+
+
 def test_setup_only_once_and_bootstrap_is_real_work(client):
     assert client.get("/api/auth/status").json() == {"needs_setup": True}
     response = client.post(
@@ -128,24 +139,18 @@ def test_project_prefix_and_number_allocation(owner, project):
 
 
 def test_issue_workflow_evidence_and_stale_edit(owner, issue):
-    assert owner.put("/api/issues/" + issue["id"], json=payload(issue, status="done")).status_code == 422
-    done = owner.put(
-        "/api/issues/" + issue["id"],
-        json=payload(
-            issue,
-            status="done",
-            verification="Reproduced original case; verified expected page on mobile and desktop",
-        ),
-    ).json()
+    start = issue
+    issue = walk(owner, issue, "backlog", "in_progress", "verification", steps=PASSED)
+    done = walk(owner, issue, "done")
     assert done["status"] == "done"
-    assert done["version"] == 2
-    assert owner.put("/api/issues/" + issue["id"], json=payload(issue, title="Stale")).status_code == 409
+    assert done["version"] == 5
+    assert owner.put("/api/issues/" + issue["id"], json=payload(start, title="Stale")).status_code == 409
     reopened = owner.put("/api/issues/" + issue["id"], json=payload(done, status="in_progress")).json()
-    assert reopened["version"] == 3
+    assert reopened["version"] == 6
     detail = owner.get("/api/issues/" + issue["id"]).json()
-    assert len(detail["activity"]) == 3
+    assert len(detail["activity"]) == 6
     assert detail["activity"][1]["action"] == "updated"
-    assert detail["verification"]
+    assert detail["steps"] == PASSED
 
 
 @pytest.mark.parametrize(
@@ -176,10 +181,8 @@ def test_milestones_must_belong_to_same_project(owner, project, issue):
     milestone = owner.post(
         f"/api/projects/{project['id']}/milestones", json={"name": "Beta", "due_date": "2027-01-01"}
     ).json()
-    result = owner.put(
-        "/api/issues/" + issue["id"],
-        json=payload(issue, milestone_id=milestone["id"], status="done", verification="Tested"),
-    ).json()
+    issue = walk(owner, issue, "backlog", "in_progress", "verification", steps=PASSED, milestone_id=milestone["id"])
+    result = walk(owner, issue, "done")
     assert result["milestone_id"] == milestone["id"]
     progress = owner.get(f"/api/projects/{project['id']}/milestones").json()[0]
     assert progress["total"] == 1 and progress["completed"] == 1
@@ -362,13 +365,8 @@ def test_project_color_can_be_changed(owner, project):
 
 def test_stats_track_flow_quality_and_csv(owner, project, issue):
     current = issue
-    for status in ("backlog", "in_progress", "verification"):
-        current = owner.put(f"/api/issues/{issue['id']}", json=payload(current, status=status)).json()
-    current = owner.put(
-        f"/api/issues/{issue['id']}", json=payload(current, status="done", verification="Re-ran steps; fixed")
-    ).json()
-    current = owner.put(f"/api/issues/{issue['id']}", json=payload(current, status="in_progress")).json()
-    current = owner.put(f"/api/issues/{issue['id']}", json=payload(current, status="done")).json()
+    current = walk(owner, current, "backlog", "in_progress", "verification", "done", steps=PASSED)
+    current = walk(owner, current, "in_progress", "verification", "done")
     assert current["status"] == "done"
     owner.post("/api/issues", json={"project_id": project["id"], "title": "Open bug"})
 
@@ -404,3 +402,15 @@ def test_stats_backfill_from_existing_activity(client, owner, issue):
             .fetchall()
         )
     assert rows == [(None, "inbox"), ("inbox", "planned")] and current["status"] == "planned"
+
+
+def test_done_gate_and_allowed_moves(owner, issue):
+    url = "/api/issues/" + issue["id"]
+    jump = owner.put(url, json=payload(issue, status="done"))
+    assert jump.status_code == 422 and "can't move" in jump.json()["detail"]
+    issue = walk(owner, issue, "backlog", "in_progress", "verification", steps="[x] a\n[ ] b")
+    unticked = owner.put(url, json=payload(issue, status="done"))
+    assert unticked.status_code == 422 and "Tick every check" in unticked.json()["detail"]
+    failed = owner.put(url, json=payload(issue, steps="[x] a\n[!] b — broke")).json()
+    assert failed["status"] == "in_progress"
+    assert owner.post("/api/issues", json={"project_id": issue["project_id"], "title": "x", "status": "done"}).status_code == 422

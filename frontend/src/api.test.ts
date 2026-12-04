@@ -15,7 +15,7 @@ it('checklist lines round-trip with marks and notes', () => {
     assert.deepEqual(parseLine('[ ] Open page'), { mark: ' ', text: 'Open page', note: '' });
     assert.deepEqual(parseLine('[!] Export CSV — file empty'), { mark: '!', text: 'Export CSV', note: 'file empty' });
     assert.equal(formatLine('x', 'Open page', ''), '[x] Open page');
-    assert.equal(formatLine('!', 'Export CSV', ' file empty '), '[!] Export CSV — file empty');
+    assert.equal(formatLine('!', 'Export CSV', ' file empty '), '[!] Export CSV — file empty '); // trailing space kept while typing
     assert.equal(parseLine('SETUP'), null);
 });
 
@@ -32,12 +32,21 @@ it('uses where the ticket was opened from', () => {
 });
 it('verification lists failed and unticked checks, then says ready', () => {
     const v = { ...base, status: 'verification', steps: '[x] a\n[!] b — broke\n[ ] c' };
-    assert.deepEqual(attention(v, '', 0).map(n => n.label), ['1 failed check to fix', '1 check not ticked', 'Write the verification evidence', 'Attach evidence (screenshot, log, PDF)']);
-    assert.deepEqual(attention({ ...v, steps: '[x] a', verification: 'ok' }, '', 1).map(n => n.field), ['status']);
+    assert.deepEqual(attention(v, '', 0).map(n => n.label), ['1 failed check to fix', '1 check not ticked', 'Attach evidence (screenshot, log, PDF)', 'Set the status once everything passes']);
+    assert.deepEqual(attention({ ...v, steps: '[x] a' }, '', 1).map(n => n.field), ['checklist', 'evidence', 'status']);
 });
 it('multi-value filters match any value inside a filter and all filters together', () => {
     const other = { ...issue, id: '2', project_id: 'p2', type: 'feature', priority: 'low' } as Issue;
     assert.equal(filterIssues([issue, other], '', 'p1,p2', '', '', '').length, 2);
     assert.equal(filterIssues([issue, other], '', 'p1,p2', 'bug,improvement', '', '').length, 1);
     assert.equal(filterIssues([issue, other], '', '', 'bug,feature', 'low', '').length, 1);
+});
+
+import { FLOW, doneBlocker } from './components/workflow.ts';
+it('done gate and allowed moves', () => {
+    assert.equal(doneBlocker(''), 'Add a test checklist first');
+    assert.match(doneBlocker('[x] a\n[ ] b'), /Tick every/);
+    assert.match(doneBlocker('[x] a\n[!] b'), /failed/);
+    assert.equal(doneBlocker('[x] a\n[x] b'), '');
+    assert.deepEqual(FLOW.verification, ['in_progress', 'done', 'cancelled']);
 });

@@ -142,7 +142,7 @@ def compute(db, workspace_id, project_id=None, days=None):
                 "reopens": reopens,
                 "comments": comments[issue["id"]],
                 "attachments": attachments[issue["id"]],
-                "has_verification": bool(issue["verification"].strip()),
+                "has_verification": bool(issue["verification"].strip() or "[x] " in issue["steps"]),
             }
         )
 

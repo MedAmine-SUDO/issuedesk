@@ -6,15 +6,17 @@ import type { Detail, Issue, Milestone } from '../api';
 import { Dialog, ErrorBox, Field, date } from './ui';
 import { TestChecklist } from './TestChecklist';
 import { attention } from './attention';
+import { FLOW, doneBlocker, hasFailed } from './workflow';
+import { FlowGuide } from './FlowGuide';
 export function IssueDetail({ id, onClose, onChanged, from = '' }: {
     id: string;
     from?: string;
     onClose: () => void;
     onChanged: () => Promise<void>;
 }) {
-    const baseline = useRef('');
+    const baseline = useRef(''), saved = useRef('');
     const [issue, setIssue] = useState<Detail | null>(null), [milestones, setMilestones] = useState<Milestone[]>([]), [error, setError] = useState(''), [busy, setBusy] = useState(false), [comment, setComment] = useState(''), [tab, setTab] = useState('comments');
-    async function load() { const data = await api<Detail>(`/issues/${id}`); baseline.current = JSON.stringify(issuePayload(data)); setIssue(data); setMilestones(await api<Milestone[]>(`/projects/${data.project_id}/milestones`)); }
+    async function load() { const data = await api<Detail>(`/issues/${id}`); baseline.current = JSON.stringify(issuePayload(data)); saved.current = data.status; setIssue(data); setMilestones(await api<Milestone[]>(`/projects/${data.project_id}/milestones`)); }
     useEffect(() => { load().catch(e => setError(e.message)); }, [id]);
     const dirty = !!issue && JSON.stringify(issuePayload(issue)) !== baseline.current;
     function close() {
@@ -103,9 +105,12 @@ export function IssueDetail({ id, onClose, onChanged, from = '' }: {
         <div className="form-grid three">
           <Field title="Status" id={fid('status')} need={flagged.has('status')}>
             <select value={issue.status} onChange={e => update('status', e.target.value)}>
-              {statuses.map(s => <option key={s} value={s}>
-                {label(s)}
-              </option>)}
+              {statuses.filter(s => s === saved.current || FLOW[saved.current]?.includes(s)).map(s => {
+                const blocked = s === 'done' && saved.current !== 'done' ? doneBlocker(issue.steps) : '';
+                return <option key={s} value={s} disabled={!!blocked}>
+                  {label(s)}{blocked ? ` (locked: ${blocked.toLowerCase()})` : ''}
+                </option>;
+              })}
             </select>
           </Field>
           <Field title="Priority" id={fid('priority')} need={flagged.has('priority')}>
@@ -123,6 +128,7 @@ export function IssueDetail({ id, onClose, onChanged, from = '' }: {
             </select>
           </Field>
         </div>
+        <FlowGuide current={saved.current}/>
         <Field title="Description" id={fid('description')} need={flagged.has('description')}>
           <textarea rows={3} value={issue.description} maxLength={30000} onChange={e => update('description', e.target.value)}/>
         </Field>
@@ -143,7 +149,7 @@ export function IssueDetail({ id, onClose, onChanged, from = '' }: {
             <input value={issue.environment} maxLength={2000} onChange={e => update('environment', e.target.value)}/>
           </Field>
         </details>}
-        {(issue.type !== 'bug' || /^\[( |x|!)\] /m.test(issue.steps)) && <div id={fid('checklist')} className={flagged.has('checklist') ? 'needs-check' : ''}><TestChecklist value={issue.steps} onChange={v => update('steps', v)}/></div>}
+        {(issue.type !== 'bug' || /^\[( |x|!)\] /m.test(issue.steps)) && <div id={fid('checklist')} className={'checklist-wrap ' + (flagged.has('checklist') ? 'needs-check' : '')}><TestChecklist value={issue.steps} onChange={v => { update('steps', v); if (issue.status === 'verification' && hasFailed(v)) update('status', 'in_progress'); }}/></div>}
         <div className="form-grid">
           <Field title="Labels (comma separated)">
             <input key={`${issue.id}-${issue.version}`} defaultValue={issue.labels.join(', ')} onChange={e => update('labels', e.target.value.split(',').map(x => x.trim()).filter(Boolean))}/>
@@ -162,9 +168,6 @@ export function IssueDetail({ id, onClose, onChanged, from = '' }: {
                 {m.name}
               </option>)}
             </select>
-          </Field>
-          <Field title="Verification evidence" id={fid('verification')} need={flagged.has('verification')}>
-            <textarea value={issue.verification} maxLength={10000} rows={2} required={issue.status === 'done'} onChange={e => update('verification', e.target.value)} placeholder="What did you test? Required to mark done."/>
           </Field>
         </div>
         <div className="save-line">

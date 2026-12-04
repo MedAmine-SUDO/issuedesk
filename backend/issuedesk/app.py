@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response, U
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import stats
+from . import stats, workflow
 from .db import connect, initialize
 from .models import (
     CommentInput,
@@ -129,8 +129,6 @@ def create_app(data_dir: Path | None = None):
         project = require_project(db, payload.project_id, workspace_id)
         if project["archived"]:
             raise HTTPException(409, "Restore this project before changing its issues")
-        if payload.status == "done" and not payload.verification:
-            raise HTTPException(422, "Add verification evidence before marking an issue done")
         if (
             payload.milestone_id
             and not db.execute(
@@ -143,6 +141,8 @@ def create_app(data_dir: Path | None = None):
 
     def insert_issue(db, payload, user_id, workspace_id):
         project = validate_issue(db, payload, workspace_id)
+        if payload.status == "done":
+            raise HTTPException(422, "New tickets can't start as done")
         issue_id, stamp = uid(), now()
         values = payload.model_dump()
         values["labels"] = json.dumps(values["labels"])
@@ -387,6 +387,10 @@ def create_app(data_dir: Path | None = None):
                 raise HTTPException(
                     409, "This issue changed. Reopen it to load the latest version before saving."
                 )
+            try:
+                payload.status = workflow.next_status(previous["status"], payload.status, payload.steps)
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from error
             values = payload.model_dump(exclude={"version", "project_id"})
             changed = [key for key, value in values.items() if previous[key] != value]
             if not changed:
