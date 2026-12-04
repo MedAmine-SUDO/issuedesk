@@ -4,6 +4,7 @@ import { Check, MessageSquare, Paperclip, Plus } from 'lucide-react';
 import { api, issuePayload, kinds, label, priorities, statuses } from '../api';
 import type { Detail, Issue, Milestone } from '../api';
 import { Dialog, ErrorBox, Field, date } from './ui';
+import { TestChecklist } from './TestChecklist';
 export function IssueDetail({ id, onClose, onChanged }: {
     id: string;
     onClose: () => void;
@@ -137,6 +138,7 @@ export function IssueDetail({ id, onClose, onChanged }: {
             <input value={issue.environment} maxLength={2000} onChange={e => update('environment', e.target.value)}/>
           </Field>
         </details>}
+        {(issue.type !== 'bug' || /^\[( |x|!)\] /m.test(issue.steps)) && <TestChecklist value={issue.steps} onChange={v => update('steps', v)}/>}
         <div className="form-grid">
           <Field title="Labels (comma separated)">
             <input key={`${issue.id}-${issue.version}`} defaultValue={issue.labels.join(', ')} onChange={e => update('labels', e.target.value.split(',').map(x => x.trim()).filter(Boolean))}/>
