@@ -2,19 +2,30 @@
 
 # ◈ IssueDesk
 
-**Your projects. A clearer backlog. Fixes you can verify.**
+### Your projects. A clearer backlog. Fixes you can verify.
 
-Local-first · FastAPI · React / TypeScript · SQLite
+A local-first workspace for bugs, features and maintenance across all your projects:<br/>
+capture a report, plan it in the backlog, follow it on the board, verify before closing.
+
+<br/>
+
+[![CI](https://img.shields.io/github/actions/workflow/status/MedAmine-SUDO/issuedesk/ci.yml?branch=main&style=for-the-badge&label=ci)](https://github.com/MedAmine-SUDO/issuedesk/actions/workflows/ci.yml)
+&nbsp;
+![License](https://img.shields.io/badge/license-MIT-111827?style=for-the-badge)
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-UI-61DAFB?logo=react&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
+![SQLite](https://img.shields.io/badge/SQLite-local-003B57?logo=sqlite&logoColor=white)
+
+<br/>
+
+<img src="docs/evidence/overview.png" alt="IssueDesk desktop workspace" width="100%" />
 
 </div>
 
-IssueDesk is a private workspace for bugs, features, improvements and maintenance across your projects. Capture a report with reproduction details and attachments, plan it in the backlog, follow it on the board, and record verification before marking it done.
-
-**Status: v0.1 local development release.** Collaboration, public workspaces and AI features are planned. The product name is provisional. Nothing is deployed or published.
-
-![IssueDesk desktop workspace](docs/evidence/overview.png)
-
-*Screenshot from the isolated acceptance installation. The owner installation starts at account setup.*
+**Status: v0.1 local release.** Collaboration, shared workspaces and AI features are planned. The product name is provisional.
 
 ## 🚀 Run locally
 
@@ -71,6 +82,16 @@ Backups include password hashes and private project data. Store them privately. 
 - [ ] Independent workspaces and hosted private beta.
 - [ ] Reporting widget, scoped MCP, optional AI assistance.
 
-No license for public redistribution has been selected yet. Source remains local and private until the owner chooses publication terms.
+## 📄 License
 
-Made with ☕ by MedAmine-SUDO
+Released under the [MIT License](LICENSE).
+
+---
+
+<div align="center">
+
+Made with ☕ by [**MedAmine-SUDO**](https://github.com/MedAmine-SUDO)
+
+If IssueDesk keeps your backlog honest, consider giving it a ⭐
+
+</div>
