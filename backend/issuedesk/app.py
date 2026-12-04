@@ -291,8 +291,8 @@ def create_app(data_dir: Path | None = None):
         with connect(database) as db:
             require_project(db, project_id, actor["workspace_id"])
             db.execute(
-                "UPDATE projects SET name=?,description=?,archived=? WHERE id=?",
-                (payload.name, payload.description, payload.archived, project_id),
+                "UPDATE projects SET name=?,description=?,archived=?,color=COALESCE(?,color) WHERE id=?",
+                (payload.name, payload.description, payload.archived, payload.color, project_id),
             )
             return require_project(db, project_id, actor["workspace_id"])
 

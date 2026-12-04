@@ -48,6 +48,7 @@ class ProjectInput(StrictModel):
 class ProjectUpdate(StrictModel):
     name: str = Field(min_length=1, max_length=100)
     description: str = Field(default="", max_length=4000)
+    color: str | None = Field(default=None, pattern=r"^#[0-9a-fA-F]{6}$")
     archived: bool = False
 
 

@@ -349,3 +349,12 @@ def test_password_whitespace_is_preserved(client):
         ).status_code
         == 401
     )
+
+
+def test_project_color_can_be_changed(owner, project):
+    url = f"/api/projects/{project['id']}"
+    changed = owner.put(url, json={"name": "Example app", "color": "#e2557a"})
+    assert changed.status_code == 200 and changed.json()["color"] == "#e2557a"
+    kept = owner.put(url, json={"name": "Renamed"})
+    assert kept.json()["color"] == "#e2557a"
+    assert owner.put(url, json={"name": "x", "color": "red"}).status_code == 422

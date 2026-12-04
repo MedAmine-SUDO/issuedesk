@@ -3,12 +3,14 @@ import type { FormEvent } from 'react';
 import { api } from '../api';
 import type { Project } from '../api';
 import { Dialog, ErrorBox, Field } from './ui';
+const SWATCHES = ['#5271ff', '#7c3aed', '#e2557a', '#ef4444', '#f97316', '#eab308', '#22c55e', '#14b8a6', '#0ea5e9', '#64748b'];
 export function ProjectForm({ project, onClose, onSaved }: {
     project?: Project;
     onClose: () => void;
     onSaved: () => Promise<void>;
 }) {
     const [error, setError] = useState(''), [busy, setBusy] = useState(false);
+    const [color, setColor] = useState(project?.color ?? '#5271ff');
     async function submit(e: FormEvent<HTMLFormElement>) {
         e.preventDefault();
         setBusy(true);
@@ -36,10 +38,13 @@ export function ProjectForm({ project, onClose, onSaved }: {
         <Field title="Issue prefix">
           <input name="prefix" required pattern="[A-Z][A-Z0-9]{1,7}" maxLength={8} placeholder="APP" onInput={e => { e.currentTarget.value = e.currentTarget.value.toUpperCase(); }}/>
         </Field>
-        <Field title="Project color">
-          <input name="color" type="color" defaultValue="#5271ff"/>
-        </Field>
       </div>}
+      <Field title="Project color">
+        <div className="color-picker">
+          {SWATCHES.map(c => <button key={c} type="button" className={'color-swatch' + (c === color.toLowerCase() ? ' selected' : '')} style={{ background: c }} aria-label={`Use color ${c}`} aria-pressed={c === color.toLowerCase()} onClick={() => setColor(c)}/>)}
+          <input name="color" type="color" value={color} onChange={e => setColor(e.target.value)} aria-label="Custom color"/>
+        </div>
+      </Field>
       <Field title="Description">
         <textarea name="description" rows={3} maxLength={4000} defaultValue={project?.description} placeholder="What are you building?"/>
       </Field>
